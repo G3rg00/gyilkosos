@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d7263d">
+<title>Gyilkos játék – a gyilkos kacsintással öl</title>
+<style>
+:root{--bg:#fff4ef;--fg:#2a1416;--card:#fff;--mute:#7d6468;--ac:#d7263d;--ac2:#ff7a59;--line:#efd5d3;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#150b0d;--fg:#f8e9ea;--card:#251417;--mute:#b79a9e;--line:#43262b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#150b0d;--fg:#f8e9ea;--card:#251417;--mute:#b79a9e;--line:#43262b;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:contain}
+main{max-width:680px;margin:0 auto;padding:20px 16px 48px;animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+h1{font-size:clamp(30px,7vw,46px);line-height:1.1;margin:6px 0}
+.sub,.mute{color:var(--mute)}
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px;margin:12px 0}
+.stage{text-align:center;min-height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.big{font-size:clamp(26px,6vw,38px);font-weight:800;line-height:1.2}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:14px;padding:14px 22px;min-height:50px;font:inherit;font-weight:700;cursor:pointer;margin:4px 6px 4px 0}
+.btn.ghost{background:transparent;color:var(--fg);border:2px solid var(--line)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.add{display:flex;gap:8px}
+input[type=text]{flex:1;min-width:0;font:inherit;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--fg)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{background:var(--bg);border:2px solid var(--line);border-radius:999px;padding:6px 6px 6px 14px;display:flex;align-items:center;gap:6px}
+.chip button{border:0;background:var(--line);color:var(--fg);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:18px}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.srow:last-child{border:0}
+.srow small{display:block;color:var(--mute);line-height:1.3}
+.st{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800}
+.st button{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:var(--bg);color:var(--fg);font-size:22px;cursor:pointer}
+.st button:disabled{opacity:.3}
+.st span{min-width:24px;text-align:center}
+.tg{width:48px;height:28px;border-radius:999px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.tg.on{background:var(--ac)}.tg.on::after{transform:translateX(20px)}
+.pl{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.pl:last-child{border:0}
+.dead .nm{text-decoration:line-through;opacity:.5}
+.win{background:var(--ac);color:#fff;border-radius:16px;padding:14px;text-align:center;font-weight:800;font-size:20px;margin:12px 0;animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+/* felhúzós kártya */
+.rv{position:relative;height:min(60dvh,460px);min-height:300px;border-radius:24px;overflow:hidden;border:2px solid var(--line);background:var(--card);margin:14px 0;user-select:none;-webkit-user-select:none}
+.under{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px;text-align:center}
+.rl{font-size:60px}
+.cv{position:absolute;inset:0;background:linear-gradient(160deg,var(--ac),var(--ac2));color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;touch-action:none;cursor:grab;box-shadow:0 6px 24px #0004;font-weight:800;font-size:20px;padding:20px;text-align:center}
+.cv .ar{font-size:44px;animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-14px)}}
+.cv .nmx{font-size:30px}
+.cv.open{transform:translateY(-88%)}
+.cv.snap{transition:transform .45s cubic-bezier(.3,1.5,.5,1)}
+@media (max-width:520px){main>.btn{width:100%;margin:6px 0}.st button{width:46px;height:46px}input[type=text]{font-size:18px}}
+.ov{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 40%,#3a0a12,#000 70%);color:#fff;display:flex;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px));overflow:auto;text-align:center;animation:fadeo .6s}
+.ovi{width:100%;max-width:420px;margin:auto}
+.ovt{font-size:clamp(28px,8vw,40px);font-weight:900;margin-bottom:22px;animation:flick 1.6s}
+@keyframes flick{0%{opacity:0}10%{opacity:1}20%{opacity:.15}32%{opacity:1}45%{opacity:.35}60%,100%{opacity:1}}
+.kc{opacity:0;perspective:800px;margin:14px 0;animation:drop .9s cubic-bezier(.2,1.4,.4,1) forwards}
+@keyframes drop{0%{opacity:0;transform:translateY(-140px) rotateX(80deg) scale(.6)}50%{opacity:1}100%{opacity:1;transform:none}}
+.kf{background:linear-gradient(160deg,var(--ac),#7a0b1b);border-radius:22px;padding:20px;animation:glow 1.6s ease-in-out infinite}
+@keyframes glow{0%,100%{box-shadow:0 0 30px #d7263d88}50%{box-shadow:0 0 70px #ff3b57}}
+.ke{font-size:48px}.kn{font-size:clamp(28px,8vw,38px);font-weight:900;word-break:break-word}
+.late{opacity:0;animation:fadeo .5s forwards}
+@keyframes fadeo{from{opacity:0}to{opacity:1}}
+body::before,body::after{content:"";position:fixed;z-index:-1;width:60vmax;height:60vmax;border-radius:50%;filter:blur(80px);opacity:.28;pointer-events:none}
+body::before{background:var(--ac);top:-20vmax;left:-20vmax;animation:drift 18s ease-in-out infinite alternate}
+body::after{background:var(--ac2);bottom:-25vmax;right:-20vmax;animation:drift 22s ease-in-out infinite alternate-reverse}
+@keyframes drift{to{transform:translate(18vmax,12vmax) scale(1.2)}}
+h1{background:linear-gradient(90deg,var(--fg),var(--ac),var(--fg));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 4s linear infinite}
+@keyframes shine{to{background-position:-200% 0}}
+.btn{position:relative;overflow:hidden;transition:transform .15s,box-shadow .2s}
+.btn:active:not(:disabled){transform:scale(.94)}
+.btn:not(.ghost):not(:disabled){box-shadow:0 6px 18px #d7263d55}
+.btn:not(.ghost):not(:disabled)::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,#fff6,transparent);transform:skewX(-20deg);animation:sheen 3.2s infinite}
+@keyframes sheen{60%,100%{left:130%}}
+.card{animation:in .45s both}
+.srow{animation:in .45s both}.srow:nth-child(3){animation-delay:.06s}.srow:nth-child(4){animation-delay:.12s}.srow:nth-child(5){animation-delay:.18s}.srow:nth-child(6){animation-delay:.24s}
+.chip:last-child{animation:popin .4s cubic-bezier(.3,1.6,.5,1)}
+@keyframes popin{from{transform:scale(.4);opacity:0}}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;box-shadow:0 0 10px currentColor}
+.rl{width:100px;height:100px;border-radius:50%;display:grid;place-items:center;font-size:40px;font-weight:900;color:#fff;background:var(--rc,var(--ac));box-shadow:0 0 0 7px color-mix(in srgb,var(--rc,var(--ac)) 30%,transparent),0 0 44px var(--rc,var(--ac));animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.under{transition:filter .15s,transform .15s}
+.under .big,.under p{animation:in .6s .15s both}
+.cv::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#ffffff44 50%,transparent 70%);background-size:250% 100%;animation:cvs 2.6s linear infinite;pointer-events:none}
+@keyframes cvs{from{background-position:150% 0}to{background-position:-150% 0}}
+.cv .ar{display:flex;flex-direction:column;align-items:center;font-size:0;animation:none}
+.ar i{width:24px;height:24px;border-left:6px solid #fff;border-top:6px solid #fff;transform:rotate(45deg);margin:-7px 0;animation:chev 1.2s infinite}
+.ar i:nth-child(2){animation-delay:.2s}
+@keyframes chev{0%,100%{opacity:0}50%{opacity:1}}
+.sp{position:absolute;left:50%;top:50%;width:9px;height:9px;border-radius:50%;background:var(--rc,var(--ac));pointer-events:none;box-shadow:0 0 10px var(--rc,var(--ac));animation:fly .9s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
+.kc{position:relative}
+.ke{font-size:14px;letter-spacing:.35em;opacity:.85}
+.ovt{animation:flick 1.6s,glitch 3s 1.8s infinite}
+@keyframes glitch{0%,92%,100%{text-shadow:none;transform:none}94%{text-shadow:3px 0 #0ff,-3px 0 #f0f;transform:translateX(3px)}96%{text-shadow:-3px 0 #0ff,3px 0 #f0f;transform:translateX(-3px)}}
+.fx{position:fixed;inset:0;background:#ff1f3d;opacity:0;pointer-events:none;animation:flash .7s ease-out}
+@keyframes flash{0%{opacity:.7}100%{opacity:0}}
+.shk{animation:shake .5s}
+@keyframes shake{20%{transform:translate(-9px,4px)}40%{transform:translate(8px,-6px)}60%{transform:translate(-6px,-3px)}80%{transform:translate(4px,3px)}}
+.emb{position:fixed;bottom:-10px;width:6px;height:6px;border-radius:50%;background:#ff5a3c;box-shadow:0 0 8px #ff5a3c;opacity:0;pointer-events:none;animation:rise linear infinite}
+@keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translateY(-110vh) translateX(var(--dx));opacity:0}}
+.still .card,.still .srow,.still .chip{animation:none!important}
+main{min-height:100dvh}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.kc,.late{opacity:1!important}}
+footer{margin-top:28px;color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const $=document.getElementById('app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuf=a=>[...a].sort(()=>Math.random()-.5);
+const DEF={k:1,d:1,c:1,l:0,v:0,saves:1,copKnows:true};
+let P=[],O={...DEF},G=null,i=0,LOBBY=false;
+try{const s=JSON.parse(localStorage.getItem('gyilkos2')||'null');if(s){P=s.P||[];O={...DEF,...s.O}}}catch(e){}
+const save=()=>{try{localStorage.setItem('gyilkos2',JSON.stringify({P,O}))}catch(e){}};
+const R={killer:{i:'G',c:'#d7263d',n:'Gyilkos'},doctor:{i:'O',c:'#1f9d6b',n:'Orvos'},lover:{i:'Sz',c:'#ec4899',n:'Szerelmes'},cop:{i:'Z',c:'#3b82f6',n:'Beépített zsaru'},vip:{i:'V',c:'#f5b301',n:'Hazetomika'},civil:{i:'C',c:'#8b8f99',n:'Civil'}};
+function burst(el,n=20,d=110){for(let k=0;k<n;k++){const p=document.createElement('i');p.className='sp';const a=Math.random()*6.283,r=d*(.5+Math.random());p.style.setProperty('--x',Math.cos(a)*r+'px');p.style.setProperty('--y',Math.sin(a)*r+'px');el.appendChild(p);setTimeout(()=>p.remove(),1000)}}
+function embers(o,n=28){for(let k=0;k<n;k++){const e=document.createElement('i');e.className='emb';e.style.left=Math.random()*100+'%';e.style.setProperty('--dx',(Math.random()*80-40)+'px');e.style.animationDuration=(4+Math.random()*5)+'s';e.style.animationDelay=(Math.random()*5)+'s';o.appendChild(e)}}
+const used=()=>O.k+O.d+O.c+O.v+2*O.l;
+
+function clamp(){const n=P.length;O.k=Math.max(1,O.k);
+ while(used()>n){if(O.v>0)O.v--;else if(O.l>0)O.l--;else if(O.c>0)O.c--;else if(O.d>0)O.d--;else if(O.k>1)O.k--;else break}}
+
+function srow(c,t,sub,key,min,step){
+ const n=P.length,free=n-used();
+ return `<div class="srow"><div><span class="dot" style="background:${c}"></span><b>${t}</b><small>${sub}</small></div><div class="st"><button ${O[key]<=min?'disabled':''} onclick="ch('${key}',-1)" aria-label="Kevesebb">−</button><span>${O[key]}</span><button ${free<step?'disabled':''} onclick="ch('${key}',1)" aria-label="Több">+</button></div></div>`}
+function ch(k,d){O[k]=Math.max(k==='k'?1:0,O[k]+d);clamp();save();setup()}
+
+/* ---------- Beállítás ---------- */
+function setup(){
+ clamp();const again=LOBBY,y=window.scrollY;LOBBY=true;const n=P.length,civ=n-used(),ok=n>=3&&O.k>=1&&civ>=0&&n>O.k;
+ $.innerHTML=`<h1>Gyilkos játék</h1>
+ <p class="sub">A gyilkos kacsintással öl. Egy telefon, körbeadjátok. Nem kell játékvezető.</p>
+ <div class="card"><b>Játékosok (${n})</b>
+  <div class="add" style="margin-top:8px"><input type="text" id="nm" placeholder="Pl. Ádám" maxlength="20" autocomplete="off"><button class="btn" style="margin:0" onclick="addP()">Hozzáad</button></div>
+  <div class="chips">${P.map((x,j)=>`<span class="chip">${esc(x)}<button aria-label="Törlés" onclick="delP(${j})">×</button></span>`).join('')||'<span class="mute">Még nincs senki. Írd be a neveket!</span>'}</div>
+  ${n?`<button class="btn ghost" style="margin-top:12px" onclick="P=[];save();setup()">Lista törlése</button>`:''}</div>
+ <div class="card"><b>Szerepek</b>
+  ${srow('#d7263d','Gyilkosok','Kacsintással ölnek (min. 1)','k',1,1)}
+  ${srow('#1f9d6b','Orvosok','Egyszer puszival élesztenek','d',0,1)}
+  ${srow('#3b82f6','Beépített zsaruk','Ha rájuk kacsintanak, a gyilkos meghal','c',0,1)}
+  ${srow('#f5b301','Hazetomika','Ha meghal, a kör véget ér, a gyilkosok veszítenek','v',0,1)}
+  ${srow('#ec4899','Szerelmes párok','Egy pár = 2 játékos','l',0,2)}
+  <div class="srow"><div><span class="dot" style="background:#8b8f99"></span><b>Civilek</b><small>A maradék játékos, automatikusan</small></div><div class="st"><span>${Math.max(0,civ)}</span></div></div></div>
+ <button class="btn" ${ok?'':'disabled'} onclick="start()">Játék indítása</button>
+
+ ${n<3?'<p class="mute">Legalább 3 játékos kell.</p>':''}
+ <footer>A nevek és a beállítások megmaradnak a böngészőben.</footer>`;
+ $.classList.toggle('still',again);window.scrollTo(0,y);
+ document.getElementById('nm').addEventListener('keydown',e=>{if(e.key==='Enter')addP()})}
+function addP(){const f=document.getElementById('nm'),v=f.value.trim();if(!v)return;
+ if(P.length>=24||P.some(x=>x.toLowerCase()===v.toLowerCase())){f.select();return}
+ P.push(v);save();setup();document.getElementById('nm').focus()}
+function delP(j){P.splice(j,1);save();setup()}
+
+/* ---------- Kiosztás ---------- */
+function start(){
+ const roles=[];
+ for(let x=0;x<O.k;x++)roles.push('killer');
+ for(let x=0;x<O.d;x++)roles.push('doctor');
+ for(let x=0;x<O.c;x++)roles.push('cop');
+ for(let x=0;x<O.v;x++)roles.push('vip');
+ for(let x=0;x<O.l*2;x++)roles.push('lover');
+ while(roles.length<P.length)roles.push('civil');
+ const sh=shuf(roles);
+ G=P.map((name,j)=>({name,role:sh[j],dead:false}));
+ const lov=G.filter(g=>g.role==='lover');
+ for(let m=0;m+1<lov.length;m+=2){lov[m].mate=lov[m+1];lov[m+1].mate=lov[m]}
+ const ks=G.filter(g=>g.role==='killer');
+ i=0;hide()}
+function hide(){
+ if(i>=G.length)return board();
+ show()}
+function roleText(g){
+ if(g.role==='killer'){const o=G.filter(x=>x.role==='killer'&&x!==g);return 'Kacsintással ölsz. Nézz a célpontra, és kacsints rá úgy, hogy más ne lássa.'+(o.length?` Társaid: <b>${o.map(x=>esc(x.name)).join(', ')}</b>.`:' Egyedül vagy.')}
+ if(g.role==='doctor')return 'Egyszer feléleszthetsz egy kiesett játékost egy puszival. Magadat nem.';
+ if(g.role==='vip')return 'Te vagy Hazetomika. Ha te meghalsz, a kör azonnal véget ér, és a gyilkosok veszítenek. Vigyázz magadra, de ne áruld el magad!';
+ if(g.role==='lover')return `A párod: <b>${esc(g.mate?g.mate.name:'—')}</b>. Ha az egyikőtök meghal, a másik is.`;
+ if(g.role==='cop')return 'Beépített zsaru vagy. Ha egy gyilkos rád kacsint, nem te halsz meg, hanem ő. Ezt körönként egyszer teheted meg.';
+ return 'Nincs különleges képességed. Figyeld, ki kacsint, és szavazz okosan!'}
+function show(){LOBBY=false;$.classList.remove('still');
+ const g=G[i],r=R[g.role];
+ $.innerHTML=`<p class="mute" style="text-align:center">${esc(g.name)} szerepe</p>
+ <div class="rv" style="--rc:${r.c}"><div class="under"><div class="big">${r.n}</div><p>${roleText(g)}</p></div>
+ <div class="cv snap" id="cv" tabindex="0" role="button" aria-label="Húzd fel a kártyát a szerep megnézéséhez"><div class="ar"><i></i><i></i></div><div class="nmx">${esc(g.name)}</div><div>Húzd fel a kártyát!</div></div></div>
+ <div style="text-align:center"><button class="btn" id="nx" style="visibility:hidden" onclick="i++;hide()">Tovább</button><p class="mute" style="margin:4px 0 0">Húzd fel a kártyát a szereped megnézéséhez. Elengedéskor visszacsukódik.</p></div>`;
+ const cv=document.getElementById('cv'),nx=document.getElementById('nx');let y0=null,sn=0;const rvEl=document.querySelector('.rv'),un=document.querySelector('.under'),H=rvEl.clientHeight;
+ const prog=p=>{un.style.transform=`scale(${.9+.1*p})`;un.style.filter=`blur(${8*(1-p)}px)`};prog(0);
+ cv.addEventListener('pointerdown',e=>{y0=e.clientY;cv.setPointerCapture(e.pointerId);cv.classList.remove('snap')});
+ cv.addEventListener('pointermove',e=>{if(y0===null)return;const dy=Math.min(0,e.clientY-y0);cv.style.transform=`translateY(${dy}px)`;prog(Math.min(1,-dy/(H*.7)));if(dy<-90){nx.style.visibility='visible';if(!sn){sn=1;burst(rvEl,24,130);try{navigator.vibrate&&navigator.vibrate(20)}catch(x){}}}});
+ const up=()=>{if(y0===null)return;y0=null;cv.classList.add('snap');cv.style.transform='';prog(0)};
+ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+ cv.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();cv.classList.add('snap');cv.classList.toggle('open');prog(cv.classList.contains('open')?1:0);if(cv.classList.contains('open')&&!sn){sn=1;burst(rvEl,24,130)}nx.style.visibility='visible'}})}
+
+/* ---------- Játék ---------- */
+function board(){LOBBY=false;$.classList.remove('still');
+ $.innerHTML=`<div class="card stage"><div class="big">Szerepek kiosztva</div><p class="mute">Kezdődhet a játék. Ha eldöntöttétek, hogy vége, jöhet a nagy leleplezés.</p>
+ <button class="btn" style="width:100%;margin:6px 0" onclick="reveal()">Gyilkosok felfedése</button></div>`}
+
+/* ---------- Gyilkosok felfedése ---------- */
+function reveal(){
+ const ks=G.filter(g=>g.role==='killer'),t0=1.8,gap=1.5;
+ const o=document.createElement('div');o.className='ov';
+ o.style.setProperty('--rc','#ff3b57');
+ o.innerHTML=`${ks.map((g,n)=>`<div class="fx" style="animation-delay:${t0+n*gap}s"></div>`).join('')}<div class="ovi"><div class="ovt">${ks.length>1?'Kik voltak a gyilkosok?':'Ki volt a gyilkos?'}</div>${ks.map((g,n)=>`<div class="kc" style="animation-delay:${t0+n*gap}s"><div class="kf"><div class="ke">A GYILKOS</div><div class="kn">${esc(g.name)}</div></div></div>`).join('')}<div class="late" style="animation-delay:${t0+ks.length*gap}s;margin-top:18px"><button class="btn" onclick="this.closest('.ov').remove();setup()">Vissza a lobbyba</button></div></div>`;
+ document.body.appendChild(o);embers(o);
+ ks.forEach((g,n)=>{setTimeout(()=>{const ov=o.querySelector('.ovi');if(!ov)return;ov.classList.remove('shk');void ov.offsetWidth;ov.classList.add('shk');burst(o.querySelectorAll('.kc')[n],32,170)},(t0+n*gap+.45)*1000);setTimeout(()=>{try{navigator.vibrate&&navigator.vibrate([60,40,120])}catch(e){}},(t0+n*gap)*1000)})}
+
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+setup();
+</script>
+</body>
+</html>
